@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sucre Swirls POS</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/">
+            <img src="/images/sucre-swirls-logo.jpg" alt="Sucre Swirls logo">
+            <span>
+                <strong>Sucre Swirls</strong>
+                <small>Point of Sale</small>
+            </span>
+        </a>
+        <nav>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/pos">Full POS</a>
+            <a href="/cakes">Inventory</a>
+            <a href="/orders">Orders</a>
+        </nav>
+    </header>
+
+    <main class="app-shell">
+        <section class="hero">
+            <div>
+                <p class="eyebrow">Cashier workspace</p>
+                <h1>Serve sweets faster with a live cart and clean checkout flow.</h1>
+                <p class="hero-copy">Add products, filter the catalog, adjust quantities, and save orders with automatic stock deduction.</p>
+            </div>
+            <div class="hero-card">
+                <img src="/images/sucre-swirls-logo.jpg" alt="Sucre Swirls logo">
+                <span>Today&apos;s counter</span>
+                <strong id="heroTotal">PHP 0.00</strong>
+            </div>
+        </section>
+
+        <section class="stats-grid">
+            <div>
+                <span>Products</span>
+                <strong id="productCount">0</strong>
+            </div>
+            <div>
+                <span>Cart Items</span>
+                <strong id="cartItemCount">0</strong>
+            </div>
+            <div>
+                <span>Cart Total</span>
+                <strong id="statCartTotal">PHP 0.00</strong>
+            </div>
+        </section>
+
+        <section class="layout">
+            <div class="panel catalog-panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">Catalog</p>
+                        <h2>Products</h2>
+                    </div>
+                    <button id="refreshProducts" type="button">Refresh</button>
+                </div>
+
+                <div class="tool-row">
+                    <input id="searchProducts" type="search" placeholder="Search product">
+                    <button id="showProductForm" type="button">New Product</button>
+                </div>
+
+                <form id="productForm" class="product-form" hidden>
+                    <label>
+                        Name
+                        <input id="name" name="name" type="text" placeholder="Product name" required>
+                    </label>
+                    <label>
+                        Price
+                        <input id="price" name="price" type="number" min="0" step="0.01" placeholder="0.00" required>
+                    </label>
+                    <label>
+                        Stock
+                        <input id="stock" name="stock" type="number" min="0" step="1" value="100" required>
+                    </label>
+                    <button type="submit">Save Product</button>
+                </form>
+
+                <div id="products" class="product-list"></div>
+            </div>
+
+            <aside class="panel cart-panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">Checkout</p>
+                        <h2>Current Cart</h2>
+                    </div>
+                    <button id="clearCart" type="button">Clear</button>
+                </div>
+                <div id="cart" class="cart-list"></div>
+                <div class="cart-summary">
+                    <span>Total</span>
+                    <strong id="cartTotal">PHP 0.00</strong>
+                </div>
+                <button id="checkoutButton" type="button">Checkout</button>
+                <p id="message" class="message" aria-live="polite"></p>
+            </aside>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

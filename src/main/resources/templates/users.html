@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Users | Sucre Swirls POS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link th:href="@{/app-theme.css}" rel="stylesheet">
+    <style>
+        .avatar-circle {
+            background: linear-gradient(135deg, var(--brand-red) 0%, #a40b1d 100%);
+            color: white;
+            border-radius: 50%;
+            height: 38px;
+            width: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 8px rgba(187,16,36,0.15);
+        }
+        .avatar-circle.CASHIER {
+            background: linear-gradient(135deg, #c59b27 0%, #a27c1a 100%);
+            box-shadow: 0 4px 8px rgba(197,155,39,0.15);
+        }
+    </style>
+</head>
+<body class="app-body">
+<div th:replace="~{fragments :: nav}"></div>
+<div th:replace="~{fragments :: alerts}"></div>
+
+<main class="container-fluid page-shell py-4">
+    <!-- Header panel -->
+    <section class="hero-panel mb-4">
+        <div class="d-flex align-items-center gap-3 position-relative">
+            <img class="hero-logo" th:src="@{/images/sucre-swirls-logo.jpg}" alt="Sucre Swirls logo">
+            <div>
+                <p class="text-white-50 fw-bold text-uppercase mb-1" style="font-size: 0.8rem; letter-spacing: 1px;">Access Controls</p>
+                <h1 class="h2 fw-bold mb-1">Staff Accounts</h1>
+                <p class="mb-0 text-white-50">Manage admin credentials and cashier logins for POS register terminals.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Grid -->
+    <div class="row g-4">
+        <!-- Add user form -->
+        <section class="col-lg-4">
+            <div class="card soft-card">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h2 class="h5 mb-0 fw-bold">Create Staff Account</h2>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/users}" th:object="${user}" method="post" class="vstack gap-3">
+                        <div>
+                            <label class="form-label mb-2" for="displayName">Full Display Name</label>
+                            <input id="displayName" class="form-control" placeholder="e.g. Maria Clara" th:field="*{displayName}" required>
+                        </div>
+                        <div>
+                            <label class="form-label mb-2" for="username">Login Username</label>
+                            <input id="username" class="form-control" placeholder="e.g. mariac" th:field="*{username}" required>
+                        </div>
+                        <div>
+                            <label class="form-label mb-2" for="password">Password</label>
+                            <input id="password" type="password" class="form-control" placeholder="••••••••" th:field="*{password}" required>
+                        </div>
+                        <div>
+                            <label class="form-label mb-2" for="role">System Access Role</label>
+                            <select id="role" class="form-select" th:field="*{role}" required>
+                                <option th:each="role : ${roles}" th:value="${role}" th:text="${role}">ADMIN</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary w-100 py-2.5 mt-2 fw-bold" type="submit">Create Account</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Active directory -->
+        <section class="col-lg-8">
+            <div class="card soft-card">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h2 class="h5 mb-0 fw-bold">Active Staff Directory</h2>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table align-middle table-mobile-cards mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Avatar</th>
+                            <th>Display Name</th>
+                            <th>Username</th>
+                            <th>Access Role</th>
+                            <th class="text-end">Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${users}">
+                            <td data-label="Avatar">
+                                <!-- Create circular avatar using first initial of the display name -->
+                                <div class="avatar-circle" th:classappend="${item.role}" th:text="${#strings.substring(item.displayName, 0, 1).toUpperCase()}">A</div>
+                            </td>
+                            <td data-label="Display Name">
+                                <span class="fw-bold text-dark" th:text="${item.displayName}">Name</span>
+                            </td>
+                            <td data-label="Username">
+                                <code class="text-secondary fw-semibold" th:text="${item.username}">username</code>
+                            </td>
+                            <td data-label="Access Role">
+                                <span th:class="${item.role.name() == 'ADMIN' ? 'badge bg-danger rounded-pill px-3 py-1.5 fw-bold' : 'badge bg-warning text-dark rounded-pill px-3 py-1.5 fw-bold'}" 
+                                      th:text="${item.role}">ADMIN</span>
+                            </td>
+                            <td data-label="Status" class="text-end">
+                                <span th:class="${item.enabled ? 'badge text-bg-success rounded-pill px-2.5 py-1' : 'badge text-bg-secondary rounded-pill px-2.5 py-1'}"
+                                      th:text="${item.enabled ? 'Active' : 'Suspended'}">Active</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<div th:replace="~{fragments :: scripts}"></div>
+</body>
+</html>

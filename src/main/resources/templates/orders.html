@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Orders | Sucre Swirls POS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link th:href="@{/app-theme.css}" rel="stylesheet">
+</head>
+<body class="app-body">
+<div th:replace="~{fragments :: nav}"></div>
+<div th:replace="~{fragments :: alerts}"></div>
+
+<main class="container-fluid page-shell py-4">
+    <!-- Header panel -->
+    <section class="hero-panel mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative">
+            <div class="d-flex align-items-center gap-3">
+                <img class="hero-logo" th:src="@{/images/sucre-swirls-logo.jpg}" alt="Sucre Swirls logo">
+                <div>
+                    <p class="text-white-50 fw-bold text-uppercase mb-1" style="font-size: 0.8rem; letter-spacing: 1px;">Sales Ledger</p>
+                    <h1 class="h2 fw-bold mb-1">Order History</h1>
+                    <p class="mb-0 text-white-50">Audits and receipt records for completed checkout transactions.</p>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/pos}" class="btn btn-light fw-bold">New Order</a>
+                <!-- Admin-only Reset Ledger button -->
+                <form th:if="${isAdmin}" 
+                      th:action="@{/orders/reset}" method="post" onsubmit="return confirmReset(event)">
+                    <button class="btn btn-danger fw-bold" type="submit">Reset Ledger</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Ledger List -->
+    <div class="card soft-card">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0 fw-bold">Store Sales Record</h2>
+            <span class="badge badge-brand rounded-pill" th:text="${#lists.size(orders) + ' invoices'}">0 invoices</span>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table align-middle table-mobile-cards mb-0">
+                <thead>
+                <tr>
+                    <th>Invoice ID</th>
+                    <th>Timestamp</th>
+                    <th>Cashier</th>
+                    <th>Items Count</th>
+                    <th class="text-end">Total Amount</th>
+                    <th class="text-end">Receipt</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="order : ${orders}">
+                    <td data-label="Invoice ID">
+                        <a class="fw-bold text-decoration-none" th:href="@{/orders/{id}(id=${order.id})}" th:text="${'#' + order.id}">#1</a>
+                    </td>
+                    <td data-label="Timestamp" th:text="${#temporals.format(order.createdAt, 'MMM dd, yyyy HH:mm')}">Jun 22, 2026 10:00</td>
+                    <td data-label="Cashier">
+                        <span class="fw-semibold text-secondary" th:text="${order.cashierUsername ?: 'System'}">cashier</span>
+                    </td>
+                    <td data-label="Items Count">
+                        <span class="badge text-bg-light fw-bold rounded-pill" th:text="${#lists.size(order.items)}">0</span>
+                    </td>
+                    <td data-label="Total Amount" class="text-end fw-bold text-dark" th:text="${'PHP ' + #numbers.formatDecimal(order.total, 1, 'COMMA', 2, 'POINT')}">PHP 0.00</td>
+                    <td data-label="Receipt" class="text-end">
+                        <a class="btn btn-sm btn-outline-primary rounded-pill px-3" th:href="@{/receipts/{id}(id=${order.id})}">View &amp; Print</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(orders)}">
+                    <td colspan="6" class="text-center text-secondary py-5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="text-muted mb-3" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        <p class="mb-0 fw-semibold">No transactions recorded yet.</p>
+                        <small class="text-muted">Start checking out orders from the Point of Sale terminal.</small>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments :: scripts}"></div>
+<script>
+    function confirmReset(event) {
+        if (!confirm("Are you sure you want to RESET all sales and order history? This cannot be undone.")) {
+            event.preventDefault();
+            return false;
+        }
+        if (!confirm("Please confirm once more. This will permanently delete ALL completed orders and invoice records.")) {
+            event.preventDefault();
+            return false;
+        }
+        return true;
+    }
+</script>
+</body>
+</html>

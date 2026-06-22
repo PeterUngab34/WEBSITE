@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Receipt | Sucre Swirls</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link th:href="@{/app-theme.css}" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f3eae7;
+        }
+        .receipt-container {
+            max-width: 440px;
+            margin: 2rem auto;
+            padding-inline: 1rem;
+        }
+        .receipt-header h1 {
+            font-size: 1.6rem;
+            color: var(--brand-red);
+            margin-bottom: 0.25rem;
+        }
+        .receipt-items th, .receipt-items td {
+            font-size: 0.88rem;
+            padding: 0.4rem 0;
+            border: none !important;
+        }
+        .receipt-totals td {
+            font-size: 0.9rem;
+            padding: 0.3rem 0;
+            border: none !important;
+        }
+        @media print {
+            body {
+                background: white !important;
+            }
+            .receipt-container {
+                margin: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="receipt-container">
+    <!-- Action buttons (Hidden on Print) -->
+    <div class="no-print d-flex gap-2 justify-content-center mb-4">
+        <button onclick="window.print()" class="btn btn-primary fw-bold shadow-sm d-flex align-items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Print Receipt
+        </button>
+        <a th:href="@{/pos}" class="btn btn-light fw-bold shadow-sm">Back to POS</a>
+        <a th:href="@{/orders}" class="btn btn-outline-secondary fw-bold shadow-sm">Order History</a>
+    </div>
+
+    <!-- Thermal Receipt Card -->
+    <div class="receipt-wrapper">
+        <div class="receipt-header text-center">
+            <h1 class="fw-bold">SUCRE SWIRLS</h1>
+            <p class="text-secondary small mb-1">Premium Cake Shop &amp; Bakery</p>
+            <p class="text-secondary small mb-0" style="font-size:0.75rem;">123 Bakers Street, Sweet City</p>
+            <p class="text-secondary small mb-0" style="font-size:0.75rem;">Tel: +63 (2) 8888-9999</p>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <!-- Receipt Metadata -->
+        <table class="w-100 small text-secondary" style="line-height: 1.6;">
+            <tr>
+                <td><strong>Invoice ID:</strong></td>
+                <td class="text-end" th:text="${'#' + order.id}">#1001</td>
+            </tr>
+            <tr>
+                <td><strong>Date / Time:</strong></td>
+                <td class="text-end" th:text="${#temporals.format(order.createdAt, 'MMM dd, yyyy HH:mm')}">Jun 22, 2026 10:00</td>
+            </tr>
+            <tr>
+                <td><strong>Cashier:</strong></td>
+                <td class="text-end" th:text="${order.cashierUsername ?: 'System'}">cashier1</td>
+            </tr>
+            <tr>
+                <td><strong>Status:</strong></td>
+                <td class="text-end"><span class="fw-bold text-success" th:text="${order.status}">COMPLETED</span></td>
+            </tr>
+        </table>
+
+        <div class="receipt-divider"></div>
+
+        <!-- Receipt Items Table -->
+        <table class="w-100 receipt-items">
+            <thead>
+            <tr class="text-uppercase text-secondary fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px; border-bottom: 1.5px solid var(--brand-line) !important;">
+                <th>Item</th>
+                <th class="text-center" style="width: 50px;">Qty</th>
+                <th class="text-end" style="width: 100px;">Total</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${order.items}">
+                <td>
+                    <span class="fw-semibold text-dark d-block" th:text="${item.cake.name}">Strawberry Dream Cake</span>
+                    <span class="text-secondary small" style="font-size:0.72rem;" th:text="${(item.selectedFlavor ?: 'Original') + ' ' + (item.selectedSize ?: 'Standard')}">Vanilla / 8 inch</span>
+                </td>
+                <td class="text-center text-secondary fw-bold" th:text="${item.quantity}">1</td>
+                <td class="text-end fw-semibold text-dark" th:text="${'PHP ' + #numbers.formatDecimal(item.lineTotal, 1, 'COMMA', 2, 'POINT')}">PHP 899.00</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="receipt-divider"></div>
+
+        <!-- Receipt Calculations -->
+        <table class="w-100 receipt-totals text-secondary">
+            <tr>
+                <td>Subtotal</td>
+                <td class="text-end" th:text="${'PHP ' + #numbers.formatDecimal(order.subtotal, 1, 'COMMA', 2, 'POINT')}">PHP 899.00</td>
+            </tr>
+            <tr th:if="${order.discountAmount > 0}">
+                <td class="text-success">Discount Applied</td>
+                <td class="text-end text-success" th:text="${'-PHP ' + #numbers.formatDecimal(order.discountAmount, 1, 'COMMA', 2, 'POINT')}">-PHP 50.00</td>
+            </tr>
+            <tr>
+                <td>Service Charge (10%)</td>
+                <td class="text-end" th:text="${'PHP ' + #numbers.formatDecimal(order.serviceCharge, 1, 'COMMA', 2, 'POINT')}">PHP 84.90</td>
+            </tr>
+            <tr style="border-top: 1px solid var(--brand-line) !important;">
+                <td><strong class="text-dark fs-6">Grand Total</strong></td>
+                <td class="text-end"><strong class="text-danger fs-5" th:text="${'PHP ' + #numbers.formatDecimal(order.total, 1, 'COMMA', 2, 'POINT')}">PHP 933.90</strong></td>
+            </tr>
+        </table>
+
+        <div class="receipt-divider"></div>
+
+        <!-- Footer greeting -->
+        <div class="text-center small text-secondary mt-3" style="line-height: 1.5; font-size: 0.78rem;">
+            <p class="fw-semibold text-dark mb-1">Thank you for your purchase!</p>
+            <p class="mb-0">Sweetness is best when shared.</p>
+            <p class="mb-0">Follow us on Instagram: <strong>@SucreSwirls</strong></p>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments :: scripts}"></div>
+<script>
+    // Automatically open the print dialog when the page loads
+    window.addEventListener('DOMContentLoaded', () => {
+        // A slight timeout ensures styles and scripts are loaded fully before print block triggers
+        setTimeout(() => {
+            window.print();
+        }, 300);
+    });
+</script>
+</body>
+</html>

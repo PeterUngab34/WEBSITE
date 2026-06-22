@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Checkout | Sucre Swirls POS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link th:href="@{/app-theme.css}" rel="stylesheet">
+    <style>
+        .cake-button { 
+            min-height: 160px; 
+            text-align: left; 
+            background: white;
+            transition: all var(--transition-fast);
+        }
+        .cart-table td, .cart-table th { 
+            vertical-align: middle; 
+            padding-block: 0.75rem;
+        }
+        .option-select-sm {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            border: 1px solid var(--brand-line);
+            background-color: var(--brand-cream);
+        }
+    </style>
+</head>
+<body class="app-body">
+<div th:replace="~{fragments :: nav}"></div>
+<div th:replace="~{fragments :: alerts}"></div>
+
+<main class="container-fluid page-shell py-4">
+    <!-- Header Hero banner -->
+    <section class="hero-panel mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative">
+            <div class="d-flex align-items-center gap-3">
+                <img class="hero-logo" th:src="@{/images/sucre-swirls-logo.jpg}" alt="Sucre Swirls logo">
+                <div>
+                    <p class="text-white-50 fw-bold text-uppercase mb-1" style="font-size: 0.8rem; letter-spacing: 1px;">Cashier terminal</p>
+                    <h1 class="h2 fw-bold mb-1">Point of Sale</h1>
+                    <p class="mb-0 text-white-50">Select cakes, choose customizations, and complete checkouts instantly.</p>
+                </div>
+            </div>
+            <a th:href="@{/cakes}" class="btn btn-light fw-bold">Manage Inventory</a>
+        </div>
+    </section>
+
+    <!-- Main Grid -->
+    <div class="row g-4">
+        <!-- Products catalog -->
+        <section class="col-xl-8">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h2 class="h4 mb-1">Available Cakes</h2>
+                    <p class="text-secondary small mb-0" th:text="${#lists.size(cakes) + ' item(s) ready for checkout'}">0 item(s) ready for checkout</p>
+                </div>
+                <input id="productSearch" class="form-control" style="max-width: 320px;" type="search" placeholder="🔍 Search cake name..." oninput="filterProducts(this.value)">
+            </div>
+            
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-3">
+                <div class="col product-card" th:each="cake : ${cakes}" th:data-name="${#strings.toLowerCase(cake.name)}">
+                    <button type="button" class="btn w-100 cake-button pos-product p-3 d-flex flex-column justify-content-between"
+                            th:data-id="${cake.id}"
+                            th:data-name="${cake.name}"
+                            th:data-price="${cake.price}"
+                            th:data-stock="${cake.stockQuantity}"
+                            th:data-flavors="${cake.flavorOptions}"
+                            th:data-sizes="${cake.sizeOptions}"
+                            onclick="addToCart(this)">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="badge badge-brand rounded-pill" th:text="${cake.category}">BIRTHDAY</span>
+                                <span class="small fw-semibold text-secondary" th:text="${'Stock: ' + cake.stockQuantity}">Stock: 0</span>
+                            </div>
+                            <span class="d-block h5 fw-bold mb-1" th:text="${cake.name}" style="color: var(--brand-ink);">Cake Name</span>
+                            <span class="d-block text-secondary small mb-3 text-truncate-2" th:text="${cake.description}" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.82rem;">Description</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2 w-100">
+                            <strong class="fs-5" th:text="${'PHP ' + #numbers.formatDecimal(cake.price, 1, 'COMMA', 2, 'POINT')}" style="color: var(--brand-red);">PHP 0.00</strong>
+                            <span class="btn btn-primary btn-sm px-3 rounded-pill fw-bold">Add</span>
+                        </div>
+                    </button>
+                </div>
+                <div class="col-12 w-100" th:if="${#lists.isEmpty(cakes)}">
+                    <div class="alert alert-warning border-0 p-4 text-center">No cakes are available in stock. Add stock from Cake Management.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sidebar / Offcanvas cart -->
+        <aside class="col-xl-4">
+            <div class="offcanvas-xl offcanvas-end card order-panel sticky-top" id="cartOffcanvas" tabindex="-1" style="top: 5.5rem; height: fit-content; max-height: calc(100vh - 7rem);">
+                <div class="offcanvas-header bg-white border-bottom py-3">
+                    <div>
+                        <p class="metric-label mb-1">POS Checkout</p>
+                        <h2 class="h5 offcanvas-title fw-bold">Current Cart</h2>
+                    </div>
+                    <span id="cartCount" class="badge badge-brand rounded-pill me-2">0 items</span>
+                    <button type="button" class="btn-close d-xl-none" data-bs-dismiss="offcanvas" data-bs-target="#cartOffcanvas"></button>
+                </div>
+                <div class="offcanvas-body d-flex flex-column p-0" style="overflow-y: auto;">
+                    <div class="p-3 flex-grow-1">
+                        <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
+                            <table class="table cart-table align-middle">
+                                <thead>
+                                <tr>
+                                    <th>Item Details</th>
+                                    <th class="text-center" style="width: 100px;">Qty</th>
+                                    <th class="text-end" style="width: 90px;">Total</th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody id="cartBody">
+                                <tr id="emptyCartRow">
+                                    <td colspan="4" class="text-center text-secondary py-5">Cart is empty. Tap a cake to begin.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Receipt calculations -->
+                    <div class="bg-light p-3 border-top mt-auto rounded-bottom-4">
+                        <div class="d-flex justify-content-between mb-2 small text-secondary">
+                            <span>Subtotal</span>
+                            <strong id="subtotal" class="text-dark">PHP 0.00</strong>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label mb-1 small" for="discountAmount">Discount (PHP)</label>
+                            <input id="discountAmount" name="discountAmount" type="number" min="0" step="0.01"
+                                   class="form-control form-control-sm" value="0" oninput="renderCart()">
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mb-2 small text-secondary">
+                            <span>Discount Applied</span>
+                            <strong id="discountApplied" class="text-success">-PHP 0.00</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small text-secondary">
+                            <span>Service Charge (10%)</span>
+                            <strong id="serviceCharge" class="text-dark">PHP 0.00</strong>
+                        </div>
+                        <div class="d-flex justify-content-between border-top pt-2 mb-3">
+                            <span class="fw-bold">Total Amount</span>
+                            <strong id="total" class="fs-5 text-danger">PHP 0.00</strong>
+                        </div>
+                        
+                        <form th:action="@{/checkout}" method="post" onsubmit="return prepareCheckout()">
+                            <input type="hidden" id="cartJson" name="cartJson">
+                            <input type="hidden" id="discountFormValue" name="discountAmount" value="0">
+                            <button id="checkoutButton" class="btn btn-success btn-lg w-100 py-3 rounded-pill fw-bold" type="submit" disabled>Complete Checkout</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<!-- Floating Cart Button for Mobile Screens -->
+<button class="floating-cart-btn d-xl-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+    </svg>
+    <span id="floatingCartCount" class="badge bg-white text-danger rounded-pill px-2 py-1">0</span>
+</button>
+
+<div th:replace="~{fragments :: scripts}"></div>
+<script>
+    const cart = new Map();
+    const formatter = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+
+    function addToCart(button) {
+        const id = Number(button.dataset.id);
+        const stock = Number(button.dataset.stock);
+        const current = cart.get(id);
+        const quantity = current ? current.quantity + 1 : 1;
+
+        if (quantity > stock) {
+            alert(`⚠️ ${button.dataset.name} only has ${stock} item(s) in stock.`);
+            return;
+        }
+
+        const flavors = button.dataset.flavors ? button.dataset.flavors.split(',').map(s => s.trim()) : [];
+        const sizes = button.dataset.sizes ? button.dataset.sizes.split(',').map(s => s.trim()) : [];
+
+        cart.set(id, {
+            cakeId: id,
+            name: button.dataset.name,
+            price: Number(button.dataset.price),
+            stock,
+            quantity,
+            flavors,
+            sizes,
+            selectedFlavor: current ? current.selectedFlavor : (flavors[0] || ''),
+            selectedSize: current ? current.selectedSize : (sizes[0] || '')
+        });
+        
+        renderCart();
+        
+        // Auto open cart drawer on mobile when item added
+        const bsOffcanvas = bootstrap.Offcanvas.getInstance(document.getElementById('cartOffcanvas'));
+        if (!bsOffcanvas && window.innerWidth < 1200) {
+            new bootstrap.Offcanvas(document.getElementById('cartOffcanvas')).show();
+        }
+    }
+
+    function updateItemOption(id, field, value) {
+        const item = cart.get(id);
+        if (item) {
+            item[field] = value;
+        }
+    }
+
+    function changeQuantity(id, delta) {
+        const item = cart.get(id);
+        if (!item) {
+            return;
+        }
+        const nextQuantity = item.quantity + delta;
+        if (nextQuantity <= 0) {
+            cart.delete(id);
+        } else if (nextQuantity <= item.stock) {
+            item.quantity = nextQuantity;
+        } else {
+            alert(`⚠️ Only ${item.stock} item(s) are available in stock.`);
+        }
+        renderCart();
+    }
+
+    function removeItem(id) {
+        cart.delete(id);
+        renderCart();
+    }
+
+    function renderCart() {
+        const body = document.getElementById('cartBody');
+        body.innerHTML = '';
+
+        if (cart.size === 0) {
+            body.innerHTML = '<tr><td colspan="4" class="text-center text-secondary py-5">Cart is empty. Tap a cake to begin.</td></tr>';
+        } else {
+            cart.forEach((item) => {
+                const row = document.createElement('tr');
+                
+                // Flavor dropdown
+                let flavorDropdownHtml = '';
+                if (item.flavors && item.flavors.length > 0) {
+                    flavorDropdownHtml = `<select class="option-select-sm me-1" onchange="updateItemOption(${item.cakeId}, 'selectedFlavor', this.value)">`;
+                    item.flavors.forEach(flavor => {
+                        const selected = flavor === item.selectedFlavor ? 'selected' : '';
+                        flavorDropdownHtml += `<option value="${escapeHtml(flavor)}" ${selected}>${escapeHtml(flavor)}</option>`;
+                    });
+                    flavorDropdownHtml += `</select>`;
+                }
+
+                // Size dropdown
+                let sizeDropdownHtml = '';
+                if (item.sizes && item.sizes.length > 0) {
+                    sizeDropdownHtml = `<select class="option-select-sm" onchange="updateItemOption(${item.cakeId}, 'selectedSize', this.value)">`;
+                    item.sizes.forEach(size => {
+                        const selected = size === item.selectedSize ? 'selected' : '';
+                        sizeDropdownHtml += `<option value="${escapeHtml(size)}" ${selected}>${escapeHtml(size)}</option>`;
+                    });
+                    sizeDropdownHtml += `</select>`;
+                }
+
+                row.innerHTML = `
+                    <td>
+                        <div class="fw-bold" style="font-size:0.9rem; color:var(--brand-ink);">${escapeHtml(item.name)}</div>
+                        <div class="d-flex align-items-center mt-1">
+                            ${flavorDropdownHtml}
+                            ${sizeDropdownHtml}
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <div class="d-flex align-items-center justify-content-center gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-secondary p-1 d-flex align-items-center justify-content-center" style="width:24px; height:24px;" onclick="changeQuantity(${item.cakeId}, -1)">-</button>
+                            <span class="fw-bold small" style="min-width: 20px;">${item.quantity}</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary p-1 d-flex align-items-center justify-content-center" style="width:24px; height:24px;" onclick="changeQuantity(${item.cakeId}, 1)">+</button>
+                        </div>
+                    </td>
+                    <td class="text-end fw-semibold" style="font-size:0.9rem;">${formatter.format(item.price * item.quantity)}</td>
+                    <td class="text-end" style="width: 30px;">
+                        <button type="button" class="btn btn-sm p-1 text-danger border-0 bg-transparent" onclick="removeItem(${item.cakeId})">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </td>
+                `;
+                body.appendChild(row);
+            });
+        }
+
+        // Totals calculation
+        const subtotal = Array.from(cart.values()).reduce((sum, item) => sum + item.price * item.quantity, 0);
+        const discountInput = document.getElementById('discountAmount');
+        const discount = Math.min(Number(discountInput.value || 0), subtotal);
+        if (Number(discountInput.value || 0) > subtotal) {
+            discountInput.value = subtotal;
+        }
+
+        const discountedSubtotal = subtotal - discount;
+        const serviceCharge = discountedSubtotal * 0.10;
+        const total = discountedSubtotal + serviceCharge;
+
+        const cartItemsSum = Array.from(cart.values()).reduce((sum, item) => sum + item.quantity, 0);
+
+        document.getElementById('subtotal').textContent = formatter.format(subtotal);
+        document.getElementById('discountApplied').textContent = `-${formatter.format(discount)}`;
+        document.getElementById('serviceCharge').textContent = formatter.format(serviceCharge);
+        document.getElementById('total').textContent = formatter.format(total);
+        document.getElementById('cartCount').textContent = `${cartItemsSum} item(s)`;
+        document.getElementById('floatingCartCount').textContent = cartItemsSum;
+        document.getElementById('checkoutButton').disabled = cart.size === 0;
+        document.getElementById('discountFormValue').value = discount;
+    }
+
+    function filterProducts(query) {
+        const term = query.trim().toLowerCase();
+        document.querySelectorAll('.product-card').forEach((card) => {
+            card.classList.toggle('d-none', !card.dataset.name.includes(term));
+        });
+    }
+
+    function prepareCheckout() {
+        if (cart.size === 0) {
+            return false;
+        }
+        const payload = Array.from(cart.values()).map((item) => ({
+            cakeId: item.cakeId,
+            quantity: item.quantity,
+            selectedFlavor: item.selectedFlavor,
+            selectedSize: item.selectedSize
+        }));
+        document.getElementById('cartJson').value = JSON.stringify(payload);
+        return true;
+    }
+
+    function escapeHtml(value) {
+        if (!value) return '';
+        const div = document.createElement('div');
+        div.textContent = value;
+        return div.innerHTML;
+    }
+</script>
+</body>
+</html>
